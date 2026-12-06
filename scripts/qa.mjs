@@ -12,7 +12,7 @@ const so = process.argv.slice(3);
 mkdirSync(saida, { recursive: true });
 
 const C = [
-  { nome: '01-inicio', url: '?demo' },
+  { nome: '01-inicio', url: '?demo', semDinheiro: true },
   { nome: '02-servicos', url: '?demo#servicos' },
   { nome: '03-os', url: '?demo=os', esperar: 900 },
   { nome: '04-os-baixo', url: '?demo=os', esperar: 900, js: "document.querySelector('.folha-corpo').scrollTop=900" },
@@ -28,14 +28,25 @@ const C = [
   { nome: '14-vazio', url: '' },
   { nome: '15-pdf', url: '?demo', esperar: 600, pdf: true },
   { nome: '16-fluxo', url: '', esperar: 800, fluxo: true },
+  { nome: '17-financeiro', url: '?demo#financeiro' },
+  { nome: 'pc-01-inicio', url: '?demo', pc: true, semDinheiro: true },
+  { nome: 'pc-02-servicos', url: '?demo#servicos', pc: true },
+  { nome: 'pc-03-os', url: '?demo=os', pc: true, esperar: 900 },
+  { nome: 'pc-04-estoque', url: '?demo#estoque', pc: true },
+  { nome: 'pc-05-financeiro', url: '?demo#financeiro', pc: true },
+  { nome: 'pc-06-clientes', url: '?demo=cliente', pc: true, esperar: 900 },
+  { nome: 'pc-07-peca', url: '?demo=peca', pc: true, esperar: 900 },
+  { nome: 'pc-08-mais', url: '?demo#mais', pc: true },
+  { nome: 'pc-09-fluxo', url: '', pc: true, esperar: 800, fluxo: true },
 ].filter((c) => !so.length || so.some((s) => c.nome.includes(s)));
 
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function rodar(c, porta) {
+  const W = c.pc ? 1366 : 375, H = c.pc ? 768 : 667;
   const perfil = join(tmpdir(), 'oficina-qa-' + porta);
   rmSync(perfil, { recursive: true, force: true });
-  const edge = spawn(EDGE, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${porta}`, `--user-data-dir=${perfil}`, '--window-size=375,667', 'about:blank'], { stdio: 'ignore' });
+  const edge = spawn(EDGE, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${porta}`, `--user-data-dir=${perfil}`, `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
   let alvo;
   for (let i = 0; i < 50 && !alvo; i++) {
     await dorme(200);
@@ -55,10 +66,19 @@ async function rodar(c, porta) {
   });
   const cmd = (method, params = {}) => new Promise((r) => { const n = ++id; pend.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
   await cmd('Runtime.enable'); await cmd('Log.enable'); await cmd('Page.enable');
-  await cmd('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 2, mobile: true });
-  await cmd('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await cmd('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: c.pc ? 1 : 2, mobile: !c.pc });
+  await cmd('Emulation.setTouchEmulationEnabled', { enabled: !c.pc });
   await cmd('Page.navigate', { url: BASE + c.url });
   await dorme(c.esperar || 700);
+  for (let i = 0; i < 20; i++) {
+    const pronto = await cmd('Runtime.evaluate', { expression: "document.querySelectorAll('#abas button').length", returnByValue: true });
+    if (pronto.result.result.value > 0) break;
+    await dorme(250);
+  }
+  const tit = await cmd('Runtime.evaluate', { expression: 'document.title + "|" + location.href', returnByValue: true });
+  const abas = await cmd('Runtime.evaluate', { expression: "document.querySelectorAll('#abas button').length", returnByValue: true });
+  if (!abas.result.result.value) erros.push('APP NÃO DESENHOU AS ABAS');
+  if (!String(tit.result.result.value).startsWith('Bero Náuticos|http')) erros.push('PÁGINA NÃO CARREGOU: ' + tit.result.result.value);
   if (c.js) { await cmd('Runtime.evaluate', { expression: c.js }); await dorme(300); }
   if (c.fluxo) {
     const r = await cmd('Runtime.evaluate', { expression: readFileSync(new URL('./fluxo-pagina.js', import.meta.url), 'utf8'), awaitPromise: true, returnByValue: true });
@@ -71,13 +91,18 @@ async function rodar(c, porta) {
       awaitPromise: true, returnByValue: true,
     });
     const v = r.result.result.value || '';
-    const [nome, b64] = v.split('|');
+    if (typeof v !== 'string' || !v) { erros.push('PDF: ' + JSON.stringify(r.result).slice(0, 600)); }
+    const [nome, b64] = String(v).split('|');
     if (b64) writeFileSync(join(saida, nome), Buffer.from(b64, 'base64'));
     else erros.push('PDF falhou: ' + JSON.stringify(r.result));
   }
   const larg = await cmd('Runtime.evaluate', { expression: 'Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll(".folha-corpo")].map(e=>e.scrollWidth))', returnByValue: true });
   const w = larg.result.result.value;
-  if (w > 375) erros.push(`ROLAGEM LATERAL: largura ${w}px`);
+  if (c.semDinheiro) {
+    const t = await cmd('Runtime.evaluate', { expression: "document.querySelector('#tela').innerText", returnByValue: true });
+    if (/R\$|devendo|faturad/i.test(t.result.result.value)) erros.push('INÍCIO MOSTRA DINHEIRO: ' + t.result.result.value.slice(0, 200));
+  }
+  if (w > W) erros.push(`ROLAGEM LATERAL: largura ${w}px`);
   const shot = await cmd('Page.captureScreenshot', { format: 'png' });
   writeFileSync(join(saida, c.nome + '.png'), Buffer.from(shot.result.data, 'base64'));
   ws.close();

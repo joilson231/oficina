@@ -31,6 +31,7 @@ const P = {
   ok: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   menos: '<path d="M5 12h14"/>',
   editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  financeiro: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',
   dinheiro: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   motor: '<path d="M7 3h8a3 3 0 0 1 3 3v4H6V5a2 2 0 0 1 1-2zM10 10h4l-.5 8h-3zM8 18h8M11 18v3h2"/>',
   agenda: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
@@ -96,8 +97,57 @@ export const avisar = (msg) => dialogo(msg, [{ txt: 'Entendi', valor: true, cls:
 export const confirmar = (msg, sim = 'Confirmar', perigo = false) =>
   dialogo(msg, [{ txt: 'Cancelar', valor: false, cls: 'sec' }, { txt: sim, valor: true, cls: perigo ? 'perigo' : 'pri' }]);
 
+// Computador (mouse) ou celular/tablet (toque)?
+export const ehPC = () => matchMedia('(pointer: fine)').matches && !/iPhone|iPad|Android/i.test(navigator.userAgent);
+
+function baixar(file) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+// No PC: janela "Salvar como" para escolher a pasta (ex.: Google Drive); se o navegador não tiver, baixa.
+async function salvarComo(file) {
+  if (!window.showSaveFilePicker) { baixar(file); return true; }
+  const ext = file.name.split('.').pop();
+  try {
+    const h = await window.showSaveFilePicker({
+      suggestedName: file.name,
+      types: [{ description: ext === 'pdf' ? 'PDF' : 'Backup', accept: { [file.type || 'application/octet-stream']: ['.' + ext] } }],
+    });
+    const w = await h.createWritable();
+    await w.write(file);
+    await w.close();
+    return true;
+  } catch (e) {
+    if (e && e.name === 'AbortError') return false;
+    baixar(file);
+    return true;
+  }
+}
+
 // Compartilhar exige um toque "fresco" no iPhone: por isso o arquivo é preparado antes e o botão vem depois.
 export async function oferecerArquivo(file, titulo, aoCompartilhar) {
+  if (ehPC()) {
+    const botoes = [{ txt: 'Cancelar', valor: null, cls: 'sec' }];
+    if (file.type === 'application/pdf') botoes.push({ txt: 'Abrir para imprimir', valor: 'abrir', cls: 'sec' });
+    botoes.push({ txt: 'Salvar…', valor: 'salvar', cls: 'pri' });
+    const acao = await dialogo(titulo, botoes);
+    if (!acao) return false;
+    if (acao === 'abrir') {
+      const u = URL.createObjectURL(file);
+      window.open(u, '_blank');
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      return true;
+    }
+    const ok = await salvarComo(file);
+    if (ok && aoCompartilhar) aoCompartilhar();
+    return ok;
+  }
   const podeShare = navigator.canShare && navigator.canShare({ files: [file] });
   const acao = await dialogo(titulo, [
     { txt: 'Cancelar', valor: null, cls: 'sec' },
@@ -113,13 +163,7 @@ export async function oferecerArquivo(file, titulo, aoCompartilhar) {
       if (e && e.name === 'AbortError') return false;
     }
   }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file);
-  a.download = file.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  baixar(file);
   if (aoCompartilhar) aoCompartilhar();
   return true;
 }

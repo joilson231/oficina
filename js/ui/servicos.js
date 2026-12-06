@@ -1,6 +1,7 @@
 // Aba Serviços: lista das ordens de serviço e abertura de uma nova.
 import { brl, dataBR, numOS, uid } from '../core/format.js';
 import { STATUS, nomeStatus, totais, saldo, situacao, proximoNumero } from '../core/os.js';
+import { prazos } from '../core/relatorio.js';
 import { nomeMotor } from '../core/texto.js';
 import { esc, icon, hoje, abrirFolha, fecharFolha } from './dom.js';
 import { abrirOS } from './os.js';
@@ -64,7 +65,9 @@ export function atualizarLista(el, app) { desenharLista(el, app); }
 export function render(el, app) {
   if (app.filtros.servicos) { filtro = app.filtros.servicos; busca = ''; delete app.filtros.servicos; }
   const db = app.db;
+  const pz = prazos(db, hoje());
   el.innerHTML = `
+    ${pz.length ? `<div class="prazos"><div class="prazos-tit">${icon('agenda')}Entregas prometidas</div><div class="prazos-lista">${pz.map(({ os, atrasado }) => `<button type="button" class="prazo ${atrasado ? 'atrasado' : ''}" data-os="${os.id}"><b>${os.prevista === hoje() ? 'Hoje' : dataBR(os.prevista).slice(0, 5)}</b><span>${esc(nomeCliente(db, os))}</span><small>${atrasado ? 'atrasado' : esc(nomeStatus(os.status))}</small></button>`).join('')}</div></div>` : ''}
     <div class="busca">${icon('busca')}<input type="search" id="osBusca" placeholder="Cliente, motor ou nº da OS" value="${esc(busca)}" autocomplete="off"></div>
     <div class="chips" role="tablist">${FILTROS.map((x) => {
       const n = db.servicos.filter(x.f).length;

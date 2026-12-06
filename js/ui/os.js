@@ -9,6 +9,7 @@ import { esc, icon, hoje, abrirFolha, fecharFolha, avisar, confirmar, pedirValor
 const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão' };
 const TIPOS = { mao: 'Mão de obra', estoque: 'Peça do estoque', avulsa: 'Peça avulsa' };
 const urls = new Map(); // fotoId → objectURL
+let verLucro = false; // fica fechado: a tela pode estar à vista do cliente
 
 const acha = (app, id) => app.db.servicos.find((o) => o.id === id);
 const cliente = (db, o) => db.clientes.find((c) => c.id === o.clienteId);
@@ -52,7 +53,7 @@ function desenhar(app, id, corpo, folha) {
   const iAtual = STATUS.findIndex((s) => s.id === o.status);
   const sit = situacao(o);
 
-  corpo.innerHTML = `
+  corpo.innerHTML = `<div class="os-cols"><div class="os-col">
   <div class="os-cab">
     <div class="faixa">
       <div class="nro-g"><small>OS</small> ${numOS(o.num)}</div>
@@ -100,13 +101,14 @@ function desenhar(app, id, corpo, folha) {
     <button type="button" data-add="avulsa">${icon('mais_')}Peça avulsa</button>
   </div>
 
+  </div><div class="os-col">
   <div class="somas">
     <div class="ln"><span>Mão de obra</span><b>${brl(t.mao)}</b></div>
     <div class="ln"><span>Peças</span><b>${brl(t.pecas)}</b></div>
     <div class="ln tot"><span>Total</span><b>${brl(t.total)}</b></div>
-    ${t.pecas ? `<div class="so-voce"><div class="cab">Só você vê</div>
+    ${t.pecas ? `<details class="so-voce"${verLucro ? ' open' : ''}><summary>Ver custo e lucro</summary>
       <div class="ln"><span>Custo das peças</span><b>${brl(t.custo)}</b></div>
-      <div class="ln"><span>Lucro das peças</span><b class="lucro-pos">${brl(t.lucro)}</b></div></div>` : ''}
+      <div class="ln"><span>Lucro das peças</span><b class="lucro-pos">${brl(t.lucro)}</b></div></details>` : ''}
   </div>
 
   <div class="bloco-titulo"><h3>Pagamento</h3><span class="pg-${sit}" style="font-weight:700">${t.total ? (sit === 'pago' ? 'Pago' : sit === 'parcial' ? 'Parcial' : 'Em aberto') : ''}</span></div>
@@ -130,7 +132,10 @@ function desenhar(app, id, corpo, folha) {
   <p class="nota">O cliente recebe só os preços de venda. Custo e lucro não aparecem.</p>
   <div class="sep"></div>
   <button type="button" class="btn fantasma largo" data-excluir>${icon('lixo')} Excluir este serviço</button>
-  `;
+  </div></div>`;
+
+  const det = corpo.querySelector('details.so-voce');
+  if (det) det.ontoggle = () => { verLucro = det.open; };
 
   // miniaturas
   corpo.querySelectorAll('[data-foto]').forEach(async (b) => {

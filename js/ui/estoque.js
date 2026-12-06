@@ -1,7 +1,7 @@
 // Aba Estoque: peças com custo, margem, venda, lucro e alertas.
 import { brl, uid, parseNum } from '../core/format.js';
 import { nivel, lucroUnit } from '../core/pecas.js';
-import { esc, icon, abrirFolha, fecharFolha, avisar, confirmar, toast } from './dom.js';
+import { esc, icon, abrirFolha, fecharFolha, avisar, confirmar, toast, ehPC } from './dom.js';
 import { ligarMargem } from './os.js';
 
 let busca = '';
@@ -56,7 +56,7 @@ export function render(el, app) {
       <button type="button" class="chip ${soAcabando ? 'on' : ''}" data-acabando>Acabando<span class="n">${acabando}</span></button>
     </div>
     <div id="pecas"></div>
-    ${db.pecas.length ? `<p class="nota">Estoque parado vale ${brl(valor)} pelo preço de custo. Toque no nome da peça para editar.</p>` : ''}`;
+    ${db.pecas.length ? `<p class="nota">Estoque parado vale ${brl(valor)} pelo preço de custo. ${ehPC() ? 'Clique' : 'Toque'} no nome da peça para editar.</p>` : ''}`;
   desenharLista(el, app);
   el.querySelector('#pBusca').oninput = (e) => { busca = e.target.value; desenharLista(el, app); };
   el.onclick = async (e) => {

@@ -128,8 +128,20 @@
 
   // painel
   await clica('.folha.aberta [data-fechar]');
+  p.vermelho = 3; await app.salvar(); // deixa a peça no vermelho
   await clica('.abas [data-aba=inicio]');
-  ok(document.querySelector('#tela').textContent.includes('Quem está devendo'), 'Início mostra quem está devendo');
+  ok(!/R\$/.test(document.querySelector('#tela').innerText) && document.querySelector('#tela').innerText.includes('Comprar'), 'Início sem valores, com a peça a comprar discreta');
+  await clica('.abas [data-aba=financeiro]');
+  ok(document.querySelector('#tela').textContent.includes('Cliente Teste') && /R\$\s128,00/.test(document.querySelector('#tela').textContent), 'Financeiro mostra quem está devendo');
+
+  // Esc fecha a tela de cima
+  await clica('.abas [data-aba=estoque]');
+  await clica('[data-editar]');
+  ok(document.querySelectorAll('.folha.aberta').length === 1, 'ficha da peça aberta');
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  await espera(350);
+  ok(document.querySelectorAll('.folha.aberta').length === 0, 'Esc fecha a tela');
+  await clica('.abas [data-aba=inicio]');
 
   // gravado no aparelho
   await espera(600);
@@ -138,6 +150,7 @@
   ok(db2.servicos.length === 1 && db2.servicos[0].pagamentos.length === 1 && db2.servicos[0].feito === 'Troca do rotor', 'tudo gravado no armazenamento do aparelho');
 
   // excluir OS não entregue devolve peças
+  await clica('.abas [data-aba=servicos]');
   await clica('#fab');
   await clica('[data-cli]');
   await clica('[data-mot]');
