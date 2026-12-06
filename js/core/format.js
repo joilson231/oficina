@@ -6,6 +6,14 @@ export const centavos = (n) => Math.round((+n || 0) * 100);
 export const reais = (c) => c / 100;
 export const brl = (n) => fmtBRL.format(+n || 0);
 
+// "19,90" → 19.9 ; "1.234,50" → 1234.5 ; vazio, texto ou negativo → null
+export function parseNum(txt) {
+  let s = String(txt ?? '').trim();
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  if (!/^\d*\.?\d+$/.test(s)) return null;
+  return parseFloat(s);
+}
+
 export function dataBR(iso) {
   if (!iso) return '';
   const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);

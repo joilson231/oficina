@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validarBackup, montarBackup } from '../js/core/backup.js';
-import { novoDb, uid, brl, dataBR } from '../js/core/format.js';
+import { novoDb, uid, brl, dataBR, parseNum } from '../js/core/format.js';
 import { dbExemplo } from './helpers.js';
 
 test('backup válido é aceito', () => {
@@ -27,6 +27,16 @@ test('backup inválido é recusado', () => {
 
 test('backup do sistema antigo (oficina.html) é recusado com formato reconhecível', () => {
   assert.equal(validarBackup({ pecas: [], mao: [], servicos: [], hist: [] }), false);
+});
+
+test('entende números digitados no padrão brasileiro', () => {
+  assert.equal(parseNum('19,90'), 19.9);
+  assert.equal(parseNum('1.234,50'), 1234.5);
+  assert.equal(parseNum(' 40 '), 40);
+  assert.equal(parseNum('12.5'), 12.5);
+  assert.equal(parseNum(''), null);
+  assert.equal(parseNum('abc'), null);
+  assert.equal(parseNum('-3'), null);
 });
 
 test('formatação', () => {
