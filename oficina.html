@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bero Náuticos - Almoxarifado e Serviços</title>
+<style>
+:root{--navy:#14284b;--navy2:#0e1d38;--cream:#f5eedc;--card:#fffaf0;--line:#d9cfb4;--red:#b3261e;--yel:#f2c94c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--navy2);font:17px/1.4 system-ui,Segoe UI,Arial,sans-serif}
+header{background:var(--navy);color:var(--cream);padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:22px;margin:0 auto 0 0}
+nav button{background:transparent;color:var(--cream);border-color:var(--cream)}
+nav button.on{background:var(--cream);color:var(--navy)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:20px;color:var(--navy)}
+h3{margin:18px 0 8px;font-size:17px}
+form,.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:flex;flex-direction:column;font-size:14px;font-weight:600;gap:3px}
+input,select,textarea,button{font:inherit;padding:8px 10px;border:1px solid var(--navy);border-radius:6px;background:#fff;color:var(--navy2)}
+textarea{width:100%;min-height:80px}
+input[type=number]{width:120px}
+button{background:var(--navy);color:var(--cream);cursor:pointer}
+button.sec{background:var(--card);color:var(--navy)}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+tr.red td{background:var(--red);color:#fff}
+tr.yel td{background:var(--yel)}
+td button{padding:4px 10px;margin:2px}
+.total{font-size:26px;font-weight:700;text-align:right;margin:14px 0}
+[hidden]{display:none!important}
+#print{display:none}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 16px;margin-bottom:16px}
+details[open]{padding-bottom:16px}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;padding:14px 0;font-size:20px;font-weight:700;color:var(--navy)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▼"}
+details[open]>summary::after{content:"▲"}
+#modal{position:fixed;inset:0;background:rgba(14,29,56,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal>div{background:var(--card);border-radius:10px;padding:20px;max-width:420px;width:100%;white-space:pre-line}
+td input{width:100%;min-width:110px}
+footer{text-align:right;padding:8px 16px;font-size:12px;opacity:.6}
+footer button{background:none;border:0;color:var(--navy);padding:2px;text-decoration:underline}
+@media print{header,main,footer,#modal{display:none}#print{display:block;padding:20px;background:#fff}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="46" height="58" viewBox="0 0 64 80" aria-hidden="true" fill="#f5eedc">
+    <path d="M12 10Q14 3 26 3H42Q54 4 54 16V28Q54 32 48 32H16Q10 32 11 24Z"/>
+    <path d="M13 23H53" stroke="#14284b" stroke-width="3"/>
+    <path d="M27 33H41L39 58H30Z"/>
+    <path d="M41 36H52V50H41Z"/>
+    <path d="M18 56H46V60H18Z"/>
+    <path d="M26 62H40Q48 66 40 71H26Q18 66 26 62ZM30 70H37L34 79Z"/>
+    <ellipse cx="17" cy="60" rx="3" ry="8"/><ellipse cx="17" cy="73" rx="3" ry="7"/>
+    <path d="M17 66H25" stroke="#f5eedc" stroke-width="3"/>
+  </svg>
+  <h1>Bero Náuticos</h1>
+  <nav class="row">
+    <button data-tab="alm">Almoxarifado</button>
+    <button data-tab="srv">Serviços</button>
+    <button data-tab="done">Serviços concluídos</button>
+  </nav>
+</header>
+<main>
+
+<div id="alm">
+  <button id="pNova" style="margin-bottom:12px">+ Nova peça</button>
+  <section id="pBox" hidden>
+    <h2 id="pTitle">Nova peça</h2>
+    <form id="pForm">
+      <label>Nome<input name="nome" required></label>
+      <label>Categoria<input name="cat"></label>
+      <label>Quantidade<input name="qtd" type="number" min="0" step="1" required></label>
+      <label>Preço de venda (R$)<input name="preco" type="number" min="0" step="0.01" required></label>
+      <label>Amarelo com (opcional)<input name="amarelo" type="number" min="0" step="1"></label>
+      <label>Vermelho com<input name="vermelho" type="number" min="0" step="1" required></label>
+      <button type="button" data-ok>Salvar peça</button>
+      <button type="button" class="sec" id="pCancel">Cancelar</button>
+    </form>
+  </section>
+  <section>
+    <h2>Estoque</h2>
+    <div class="row">
+      <label>Buscar<input id="busca" placeholder="nome ou categoria"></label>
+      <label style="flex-direction:row;align-items:center"><input type="checkbox" id="soBaixo"> Só as que estão acabando</label>
+    </div>
+    <div class="wrap" id="pList"></div>
+  </section>
+  <section><h2>Histórico</h2><div class="wrap" id="hist"></div></section>
+</div>
+
+<div id="srv" hidden>
+  <details id="mBox">
+    <summary>Tabela de mão de obra</summary>
+    <form id="mForm">
+      <label>Serviço<input name="nome" required placeholder="ex.: Troca de velas"></label>
+      <label>Preço (R$)<input name="preco" type="number" min="0" step="0.01" required></label>
+      <button type="button" data-ok>Salvar</button>
+    </form>
+    <div class="wrap" id="mList"></div>
+  </details>
+  <section>
+    <h2>Serviços em andamento</h2>
+    <div class="row"><button id="novo">+ Abrir novo serviço</button></div>
+    <div class="wrap" id="openList"></div>
+  </section>
+  <section id="editor" hidden>
+    <h2>Serviço</h2>
+    <div class="row">
+      <label>Cliente<input data-f="cliente"></label>
+      <label>Tipo de motor<input data-f="motor"></label>
+    </div>
+    <h3>O que foi feito</h3>
+    <textarea data-f="feito"></textarea>
+    <h3>Mão de obra</h3>
+    <div class="row">
+      <label>Serviço da tabela<select id="selM"></select></label>
+      <button id="addM">Adicionar</button>
+    </div>
+    <h3>Peça do almoxarifado</h3>
+    <div class="row">
+      <label>Peça<select id="selP"></select></label>
+      <label>Quantidade<input id="qP" type="number" min="1" step="1" value="1"></label>
+      <button id="addP">Adicionar</button>
+    </div>
+    <h3>Peça avulsa (usada ou fora do estoque)</h3>
+    <form id="aForm">
+      <label>Nome da peça<input name="nome" required></label>
+      <label>Quantidade<input name="qtd" type="number" min="1" step="1" value="1" required></label>
+      <label>Preço unitário (R$)<input name="preco" type="number" min="0" step="0.01" required></label>
+      <button type="button" data-ok>Adicionar</button>
+    </form>
+    <div class="wrap" id="items"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><label>Desconto (R$)<input data-f="desconto" type="number" min="0" step="0.01"></label></div>
+    <div class="total" id="total"></div>
+    <div class="row">
+      <button id="sav">Salvar</button>
+      <button class="sec" id="canc">Cancelar</button>
+      <button id="fim">Finalizar serviço</button>
+      <button class="sec" id="impr">Imprimir / PDF</button>
+      <button class="sec" id="del">Excluir serviço</button>
+    </div>
+  </section>
+</div>
+
+<div id="done" hidden>
+  <section><h2>Serviços concluídos</h2><label>Buscar<input id="buscaS" placeholder="cliente ou motor"></label><div class="wrap" id="doneList"></div></section>
+</div>
+</main>
+<footer><button id="exp">Exportar backup</button> · <button id="imp">Importar backup</button><input type="file" id="file" accept=".json" hidden></footer>
+<div id="print"></div>
+<div id="modal" hidden><div><p id="mMsg"></p><div class="row" style="justify-content:flex-end"><button class="sec" id="mNao">Cancelar</button><button id="mSim">OK</button></div></div></div>
+
+<script>
+let fila=Promise.resolve();
+function janela(msg,pergunta){
+  const r=fila.then(()=>new Promise(ok=>{
+    const m=document.getElementById('modal'),s=document.getElementById('mSim'),n=document.getElementById('mNao');
+    document.getElementById('mMsg').textContent=msg;
+    n.hidden=!pergunta;s.textContent=pergunta?'Sim':'OK';m.hidden=false;(pergunta?n:s).focus();
+    const fim=v=>{m.hidden=true;ok(v)};
+    s.onclick=()=>fim(true);n.onclick=()=>fim(false);
+  }));
+  fila=r;return r;
+}
+const avisar=m=>{janela(m,false)};
+const confirmar=m=>janela(m,true);
+const KEY='oficina-v1';
+const vazio=()=>({pecas:[],mao:[],servicos:[],hist:[]});
+let db=vazio(), rasc=null, editP=null, editM=null, editI=null;
+try{const s=localStorage.getItem(KEY); if(s) db={...vazio(),...JSON.parse(s)};}
+catch(e){avisar('Não foi possível ler os dados salvos neste navegador. Importe seu backup.');}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const agora=()=>new Date().toLocaleString('pt-BR');
+let avisouSalvar=false;
+function salvar(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){if(!avisouSalvar){avisouSalvar=true;avisar('ATENÇÃO: aqui os dados NÃO estão sendo salvos. Baixe o arquivo e abra no Chrome ou no Edge.')}}}
+// o rascunho só mexe no db quando é salvo
+const salvo=()=>rasc&&db.servicos.find(x=>x.id===rasc.s.id);
+const usado=(s,pid)=>s?s.itens.filter(i=>i.baixado&&i.pid===pid).reduce((t,i)=>t+i.qtd,0):0;
+const pend=p=>rasc?usado(rasc.s,p.id)-usado(salvo(),p.id):0;
+const disp=p=>p.qtd-pend(p);
+const nivel=p=>disp(p)<=p.vermelho?2:(p.amarelo!==null&&disp(p)<=p.amarelo?1:0);
+const log=(peca,delta,motivo)=>{db.hist.unshift({data:agora(),peca,delta,motivo});db.hist.length=Math.min(db.hist.length,1000)};
+const tabela=(cab,linhas,vazioTxt)=>linhas.length?`<table><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr>${linhas.join('')}</table>`:`<p>${vazioTxt}</p>`;
+const btn=(acao,id,txt,sec)=>`<button type="button" class="${sec?'sec':''}" data-a="${acao}" data-id="${id}">${txt}</button>`;
+const bruto=s=>s.itens.reduce((t,i)=>t+Math.round(i.preco*100)*i.qtd,0)/100;
+const total=s=>Math.max(0,bruto(s)-(+s.desconto||0));
+
+function render(){
+  const q=$('#busca').value.toLowerCase();
+  const lista=db.pecas.filter(p=>(p.nome+' '+p.cat).toLowerCase().includes(q)&&(!$('#soBaixo').checked||nivel(p)))
+    .sort((a,b)=>nivel(b)-nivel(a)||a.nome.localeCompare(b.nome));
+  $('#pList').innerHTML=tabela(['Peça','Categoria','Qtd','Preço','Situação','Ações'],lista.map(p=>`<tr class="${['','yel','red'][nivel(p)]}"><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td><b>${disp(p)}</b></td><td>${R(p.preco)}</td><td>${['OK','Atenção','Acabando'][nivel(p)]}</td><td>${btn('menos',p.id,'−')}${btn('mais',p.id,'+')}${btn('editP',p.id,'Editar',1)}${btn('delP',p.id,'Excluir',1)}</td></tr>`),'Nenhuma peça para mostrar.');
+  $('#hist').innerHTML=tabela(['Data','Peça','Movimento','Motivo'],db.hist.slice(0,50).map(h=>`<tr><td>${esc(h.data)}</td><td>${esc(h.peca)}</td><td>${h.delta>0?'+':''}${+h.delta}</td><td>${esc(h.motivo)}</td></tr>`),'Sem movimentações.');
+  $('#mList').innerHTML=tabela(['Serviço','Preço',''],db.mao.map(m=>m.id===editM
+    ?`<tr><td><input id="eNome" value="${esc(m.nome)}"></td><td><input id="ePreco" type="number" min="0" step="0.01" value="${+m.preco}"></td><td>${btn('okM',m.id,'Salvar')}${btn('noM',m.id,'Cancelar',1)}</td></tr>`
+    :`<tr><td>${esc(m.nome)}</td><td>${R(m.preco)}</td><td>${btn('editM',m.id,'Editar',1)}${btn('delM',m.id,'Excluir',1)}</td></tr>`),'Cadastre aqui os preços de mão de obra.');
+  $('#openList').innerHTML=tabela(['Aberto em','Cliente','Motor','Total',''],db.servicos.filter(s=>!s.fim).map(s=>`<tr><td>${esc(s.data)}</td><td>${esc(s.cliente)}</td><td>${esc(s.motor)}</td><td>${R(total(s))}</td><td>${btn('abrir',s.id,'Abrir')}</td></tr>`),'Nenhum serviço em andamento.');
+  const qs=$('#buscaS').value.toLowerCase();
+  $('#doneList').innerHTML=tabela(['Concluído em','Cliente','Motor','O que foi feito','Peças e mão de obra','Total',''],db.servicos.filter(s=>s.fim&&(s.cliente+' '+s.motor).toLowerCase().includes(qs)).sort((a,b)=>b.ordem-a.ordem).map(s=>`<tr><td>${esc(s.fim)}</td><td>${esc(s.cliente)}</td><td>${esc(s.motor)}</td><td>${esc(s.feito)}</td><td>${s.itens.map(i=>`${i.qtd}× ${esc(i.nome)}`).join('<br>')}</td><td>${R(total(s))}</td><td>${btn('print',s.id,'Imprimir / PDF')}${btn('delS',s.id,'Excluir',1)}</td></tr>`),'Nenhum serviço concluído.');
+  renderEditor();
+}
+function renderEditor(){
+  const s=serv();
+  $('#editor').hidden=!s;
+  if(!s)return;
+  $('#del').hidden=rasc.novo;
+  document.querySelectorAll('[data-f]').forEach(e=>{if(e!==document.activeElement)e.value=s[e.dataset.f]??''});
+  const opt=(el,arr,fn,txt)=>{const v=el.value;el.innerHTML=arr.length?arr.map(x=>`<option value="${x.id}">${esc(fn(x))}</option>`).join(''):`<option value="">${txt}</option>`;if(arr.some(x=>x.id===v))el.value=v};
+  opt($('#selM'),db.mao,m=>`${m.nome} - ${R(m.preco)}`,'cadastre na tabela acima');
+  opt($('#selP'),db.pecas,p=>`${p.nome} - ${R(p.preco)} (estoque: ${disp(p)})`,'almoxarifado vazio');
+  const tipo={mao:'Mão de obra',estoque:'Peça do estoque',avulsa:'Peça avulsa'};
+  $('#items').innerHTML=tabela(['Tipo','Descrição','Qtd','Unitário','Subtotal',''],s.itens.map((i,n)=>`<tr><td>${tipo[i.tipo]}</td><td>${esc(i.nome)}</td><td>${i.qtd}</td><td>${editI===n?`<input id="eItem" type="number" min="0" step="0.01" value="${+i.preco}">`:R(i.preco)}</td><td>${R(i.preco*i.qtd)}</td><td>${i.tipo!=='mao'?'':editI===n?btn('okI',n,'Salvar'):btn('editI',n,'Alterar valor',1)}${btn('delI',n,'Remover',1)}</td></tr>`),'Nada adicionado ainda.');
+  $('#total').textContent='Total a cobrar: '+R(total(s));
+}
+const serv=()=>rasc?rasc.s:null;
+function mudou(){rasc.sujo=true;render()}
+function limparCampos(){editI=null;$('#aForm').reset();$('#qP').value=1;document.activeElement.blur()}
+function descartar(){rasc=null;limparCampos();render()}
+async function abrirServico(id){
+  if(!(rasc&&rasc.s.id===id)){
+    if(rasc&&rasc.sujo&&!await confirmar('O serviço aberto tem alterações não salvas. Descartar?'))return;
+    limparCampos();
+    const s=id?structuredClone(db.servicos.find(x=>x.id===id)):{id:uid(),data:agora(),fim:null,cliente:'',motor:'',feito:'',desconto:'',itens:[]};
+    rasc={s,novo:!id,sujo:false};render();
+  }
+  $('#editor').scrollIntoView();
+}
+function gravar(){
+  const s=rasc.s,antes=salvo(),cliente=s.cliente||'sem nome';
+  const nomes={};[...(antes?antes.itens:[]),...s.itens].filter(i=>i.baixado).forEach(i=>nomes[i.pid]=i.nome);
+  for(const pid in nomes){
+    const dif=usado(s,pid)-usado(antes,pid);if(!dif)continue;
+    const p=db.pecas.find(x=>x.id===pid);
+    if(!p){if(dif<0)avisar(`A peça "${nomes[pid]}" foi excluída do almoxarifado, então não voltou ao estoque.`);continue}
+    p.qtd-=dif;log(p.nome,-dif,(dif>0?'Serviço: ':'Devolvida do serviço: ')+cliente);
+  }
+  const n=db.servicos.findIndex(x=>x.id===s.id);
+  n<0?db.servicos.push(s):db.servicos[n]=s;
+  rasc=null;limparCampos();salvar();
+}
+function aoEnviar(sel,fn){
+  const f=$(sel),enviar=()=>{if(f.reportValidity())fn({target:f})};
+  f.querySelector('[data-ok]').onclick=enviar;
+  f.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();enviar()}};
+}
+const fimP=()=>{editP=null;$('#pForm').reset();$('#pTitle').textContent='Nova peça';$('#pBox').hidden=true};
+const abrirP=()=>{$('#pBox').hidden=false;$('#pForm').elements.nome.focus()};
+$('#pNova').onclick=()=>{fimP();abrirP()};
+function imprimir(s){
+  $('#print').innerHTML=`<h2>Bero Náuticos - ${s.fim?'Serviço concluído':'Orçamento'}</h2>
+  <p><b>Cliente:</b> ${esc(s.cliente)}<br><b>Motor:</b> ${esc(s.motor)}<br><b>Data:</b> ${esc(s.fim||s.data)}</p>
+  <p><b>O que foi feito:</b><br>${esc(s.feito).replace(/\n/g,'<br>')}</p>
+  ${tabela(['Descrição','Qtd','Unitário','Subtotal'],s.itens.map(i=>`<tr><td>${esc(i.nome)}</td><td>${i.qtd}</td><td>${R(i.preco)}</td><td>${R(i.preco*i.qtd)}</td></tr>`),'Sem itens.')}
+  ${+s.desconto?`<p style="text-align:right">Desconto: ${R(s.desconto)}</p>`:''}<div class="total">Total: ${R(total(s))}</div>`;
+  if(window.self!==window.top)avisar('Se a impressão não abrir, baixe o arquivo e abra no Chrome ou no Edge.');
+  window.print();
+}
+const aba=t=>{['alm','srv','done'].forEach(i=>$('#'+i).hidden=i!==t);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>aba(b.dataset.tab));
+
+aoEnviar('#pForm',e=>{
+  const f=e.target.elements;
+  const d={nome:f.nome.value.trim(),cat:f.cat.value.trim(),qtd:+f.qtd.value,preco:+f.preco.value,amarelo:f.amarelo.value===''?null:+f.amarelo.value,vermelho:+f.vermelho.value};
+  if(!d.nome)return;
+  if(d.amarelo!==null&&d.amarelo<=d.vermelho)return avisar('O número do amarelo precisa ser maior que o do vermelho.');
+  const p=db.pecas.find(x=>x.id===editP);
+  if(p){const dif=d.qtd-disp(p);d.qtd+=pend(p);Object.assign(p,d);if(dif)log(p.nome,dif,'Ajuste');}
+  else{db.pecas.push({id:uid(),...d});if(d.qtd)log(d.nome,d.qtd,'Cadastro');}
+  fimP();salvar();render();
+});
+$('#pCancel').onclick=fimP;
+$('#mBox').ontoggle=()=>{if(!$('#mBox').open&&editM){editM=null;render()}};
+aoEnviar('#mForm',e=>{
+  const f=e.target.elements,d={nome:f.nome.value.trim(),preco:+f.preco.value};
+  if(!d.nome)return;
+  db.mao.push({id:uid(),...d});
+  e.target.reset();salvar();render();
+});
+$('#busca').oninput=$('#soBaixo').onchange=$('#buscaS').oninput=render;
+$('#novo').onclick=async()=>{
+  if(rasc&&rasc.novo&&!rasc.sujo)return $('#editor').scrollIntoView();
+  await abrirServico(null);
+};
+document.querySelectorAll('[data-f]').forEach(e=>e.oninput=()=>{const s=serv();if(!s)return;s[e.dataset.f]=e.value;mudou()});
+$('#addM').onclick=()=>{const m=db.mao.find(x=>x.id===$('#selM').value);if(!m)return;serv().itens.push({tipo:'mao',nome:m.nome,preco:m.preco,qtd:1});mudou()};
+$('#addP').onclick=()=>{const p=db.pecas.find(x=>x.id===$('#selP').value),q=Math.floor(+$('#qP').value);if(!p||!(q>0))return;if(q>disp(p))return avisar(`Estoque insuficiente de "${p.nome}": tem ${disp(p)}.`);serv().itens.push({tipo:'estoque',baixado:true,pid:p.id,nome:p.nome,preco:p.preco,qtd:q});$('#qP').value=1;mudou()};
+aoEnviar('#aForm',e=>{const f=e.target.elements;serv().itens.push({tipo:'avulsa',nome:f.nome.value.trim(),preco:+f.preco.value,qtd:+f.qtd.value});e.target.reset();mudou()});
+$('#sav').onclick=()=>{gravar();render()};
+$('#canc').onclick=descartar;
+$('#fim').onclick=async()=>{
+  const s=serv();
+  if(!s.cliente.trim()||!s.motor.trim())return avisar('Preencha o cliente e o tipo de motor.');
+  if(!s.itens.length)return avisar('Adicione pelo menos um item.');
+  // itens de versões antigas que ainda não saíram do estoque
+  const antigos=s.itens.filter(i=>i.tipo==='estoque'&&!i.baixado),uso={};
+  antigos.forEach(i=>uso[i.pid]=(uso[i.pid]||0)+i.qtd);
+  for(const id in uso){
+    const p=db.pecas.find(x=>x.id===id),nome=p?p.nome:s.itens.find(i=>i.pid===id).nome;
+    if(!p||disp(p)<uso[id])return avisar(`Estoque insuficiente de "${nome}": precisa de ${uso[id]}, tem ${p?disp(p):0}.\nCorrija a quantidade no almoxarifado ou remova o item e lance como peça avulsa.`);
+  }
+  if(!await confirmar(`Finalizar o serviço por ${R(total(s))}?`))return;
+  antigos.forEach(i=>i.baixado=true);s.fim=agora();s.ordem=Date.now();gravar();render();aba('done');
+};
+$('#impr').onclick=()=>imprimir(serv());
+$('#del').onclick=async()=>{
+  if(!await confirmar('Excluir este serviço em andamento? As peças dele voltam para o estoque.'))return;
+  const antes=salvo();
+  rasc.s={...structuredClone(antes),itens:[]};gravar();
+  db.servicos=db.servicos.filter(s=>s.id!==antes.id);salvar();render();
+};
+
+document.querySelector('main').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const {a,id}=b.dataset,p=db.pecas.find(x=>x.id===id);
+  if(a==='mais'){p.qtd++;log(p.nome,1,'Entrada')}
+  if(a==='menos'){if(disp(p)<=0)return;p.qtd--;log(p.nome,-1,'Saída')}
+  if(a==='editP'){editP=id;const f=$('#pForm').elements;['nome','cat','qtd','preco','amarelo','vermelho'].forEach(k=>f[k].value=(k==='qtd'?disp(p):p[k])??'');$('#pTitle').textContent='Editar peça';abrirP();scrollTo(0,0);return}
+  if(a==='delP'){if(pend(p))return avisar('Esta peça está no serviço aberto. Salve ou cancele o serviço primeiro.');if(!await confirmar(`Excluir a peça "${p.nome}"?`))return;db.pecas=db.pecas.filter(x=>x.id!==id);if(editP===id)fimP()}
+  if(a==='editM'){editM=id;render();$('#ePreco').select();return}
+  if(a==='noM'){editM=null}
+  if(a==='okM'){
+    const m=db.mao.find(x=>x.id===id),nome=$('#eNome').value.trim(),v=$('#ePreco').value;
+    if(!nome||v===''||!(+v>=0))return avisar('Preencha o nome e um preço válido.');
+    m.nome=nome;m.preco=+v;editM=null;
+  }
+  if(a==='editI'){editI=+id;render();$('#eItem').select();return}
+  if(a==='okI'){
+    const v=$('#eItem').value;
+    if(v===''||!(+v>=0))return avisar('Informe um valor válido.');
+    serv().itens[+id].preco=+v;editI=null;rasc.sujo=true;
+  }
+  if(a==='delM'){if(!await confirmar('Excluir este item de mão de obra?'))return;db.mao=db.mao.filter(x=>x.id!==id);if(editM===id)editM=null}
+  if(a==='abrir')return abrirServico(id);
+  if(a==='delI'){editI=null;serv().itens.splice(+id,1);rasc.sujo=true}
+  if(a==='print')return imprimir(db.servicos.find(x=>x.id===id));
+  if(a==='delS'){if(!await confirmar('Excluir este serviço concluído? As peças NÃO voltam para o estoque.'))return;db.servicos=db.servicos.filter(x=>x.id!==id)}
+  salvar();render();
+});
+$('#exp').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,1)],{type:'application/json'}));
+  a.download='backup-oficina-'+new Date().toLocaleDateString('sv')+'.json';a.click();URL.revokeObjectURL(a.href);
+};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!['pecas','mao','servicos','hist'].every(k=>Array.isArray(d[k])))throw 0;
+    // ids vão para atributos HTML: só letras e números
+    if([...d.pecas,...d.mao,...d.servicos].some(x=>!/^[a-z0-9]+$/.test(x.id)))throw 0;
+    if(!await confirmar('Importar vai SUBSTITUIR todos os dados atuais. Continuar?'))return;
+    db=d;rasc=null;limparCampos();fimP();salvar();render();
+  }catch(err){avisar('Arquivo de backup inválido.')}
+};
+aba('alm');render();
+</script>
+</body>
+</html>
