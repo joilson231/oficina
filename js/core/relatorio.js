@@ -42,3 +42,14 @@ export function painel(db, agora = new Date()) {
     backupAtrasado,
   };
 }
+
+// Entregas prometidas atrasadas ou nos próximos 3 dias (datas no formato AAAA-MM-DD).
+export function prazos(db, hojeISO) {
+  const d = new Date(hojeISO + 'T12:00:00');
+  d.setDate(d.getDate() + 3);
+  const limite = d.toLocaleDateString('sv');
+  return db.servicos
+    .filter((o) => o.status !== 'entregue' && o.prevista && o.prevista <= limite)
+    .sort((a, b) => a.prevista.localeCompare(b.prevista))
+    .map((os) => ({ os, atrasado: os.prevista < hojeISO }));
+}

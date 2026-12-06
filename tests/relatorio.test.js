@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { relatorioMes, painel } from '../js/core/relatorio.js';
+import { relatorioMes, painel, prazos } from '../js/core/relatorio.js';
 import { dbExemplo, osExemplo } from './helpers.js';
 
 function dbComOS() {
@@ -61,4 +61,18 @@ test('painel conta peças em alerta', () => {
   const db = dbExemplo();
   db.pecas[0].qtd = 1;
   assert.equal(painel(db, new Date()).acabando, 1);
+});
+
+test('prazos: entregas atrasadas e dos próximos 3 dias, em ordem', () => {
+  const db = dbExemplo();
+  db.servicos.push(
+    osExemplo({ id: 'a', status: 'andamento', prevista: '2026-12-04' }),
+    osExemplo({ id: 'b', status: 'pronto', prevista: '2026-12-09' }),
+    osExemplo({ id: 'c', status: 'aprovado', prevista: '2026-12-10' }),
+    osExemplo({ id: 'd', status: 'entregue', prevista: '2026-12-01', entregue: '2026-12-02T10:00:00.000Z' }),
+    osExemplo({ id: 'e', status: 'orcamento', prevista: '' }),
+    osExemplo({ id: 'f', status: 'aguardando', prevista: '2026-12-06' }),
+  );
+  const p = prazos(db, '2026-12-06');
+  assert.deepEqual(p.map((x) => [x.os.id, x.atrasado]), [['a', true], ['f', false], ['b', false]]);
 });
