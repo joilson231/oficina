@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const BASE = 'http://localhost:8080/';
+const BASE = process.env.QA_BASE || 'http://localhost:8080/';
 const saida = process.argv[2];
 const so = process.argv.slice(3);
 mkdirSync(saida, { recursive: true });
